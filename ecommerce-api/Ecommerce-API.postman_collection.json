@@ -1,0 +1,390 @@
+{
+  "info": {
+    "name": "Ecommerce API",
+    "_postman_id": "b6f2a1e4-6c1a-4e9a-9b8a-ecommerce0001",
+    "description": "Test collection for the E-commerce REST API (Node.js + Express + Neon PostgreSQL). Covers success and failure cases for Products, Categories, and Users as required by Practical Training Module 2.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "1. Get all products - 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has success true and data array', function () { const json = pm.response.json(); pm.expect(json.success).to.be.true; pm.expect(json.data).to.be.an('array'); });"
+            ] }
+          }]
+        },
+        {
+          "name": "2. Create valid product - 201",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Wireless Mouse\",\n  \"description\": \"Rechargeable wireless mouse\",\n  \"price\": 18.5,\n  \"stock_quantity\": 20,\n  \"sku\": \"MOUSE-{{$randomInt}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "pm.test('Product returned with id and sku', function () { pm.expect(json.data).to.have.property('id'); pm.expect(json.data).to.have.property('sku'); });",
+              "if (json.data) { pm.collectionVariables.set('productId', json.data.id); pm.collectionVariables.set('productSku', json.data.sku); }"
+            ] }
+          }]
+        },
+        {
+          "name": "3. Get an existing product - 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{productId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Product id matches requested id', function () { const json = pm.response.json(); pm.expect(String(json.data.id)).to.eql(pm.collectionVariables.get('productId')); });"
+            ] }
+          }]
+        },
+        {
+          "name": "4. Get a non-existing product - 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/products/999999", "host": ["{{baseUrl}}"], "path": ["api", "products", "999999"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('success is false', function () { pm.expect(pm.response.json().success).to.be.false; });"
+            ] }
+          }]
+        },
+        {
+          "name": "5. Create product without a name - 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"price\": 10,\n  \"sku\": \"NO-NAME-{{$randomInt}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+            ] }
+          }]
+        },
+        {
+          "name": "6. Create product with a negative price - 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Bad Price Product\",\n  \"price\": -5,\n  \"sku\": \"NEGPRICE-{{$randomInt}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+            ] }
+          }]
+        },
+        {
+          "name": "7. Create product with negative stock - 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Bad Stock Product\",\n  \"price\": 10,\n  \"stock_quantity\": -3,\n  \"sku\": \"NEGSTOCK-{{$randomInt}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+            ] }
+          }]
+        },
+        {
+          "name": "8. Create product with a duplicate SKU - 409",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Duplicate SKU Product\",\n  \"price\": 10,\n  \"sku\": \"{{productSku}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 409', function () { pm.response.to.have.status(409); });"
+            ] }
+          }]
+        },
+        {
+          "name": "9. Update an existing product - 200",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Wireless Mouse Updated\",\n  \"description\": \"Updated description\",\n  \"price\": 21.0,\n  \"stock_quantity\": 15,\n  \"sku\": \"{{productSku}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{productId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+            ] }
+          }]
+        },
+        {
+          "name": "10. Update a non-existing product - 404",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Ghost Product\",\n  \"price\": 10,\n  \"sku\": \"GHOST-{{$randomInt}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/products/999999", "host": ["{{baseUrl}}"], "path": ["api", "products", "999999"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+            ] }
+          }]
+        },
+        {
+          "name": "11. Deactivate a product - 200",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/products/{{productId}}/deactivate", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{productId}}", "deactivate"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('is_active is false', function () { pm.expect(pm.response.json().data.is_active).to.be.false; });"
+            ] }
+          }]
+        },
+        {
+          "name": "12. Delete a product - 200",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{productId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200 or 409', function () { pm.expect([200,409]).to.include(pm.response.code); });"
+            ] }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "13. Create a valid category - 201",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Electronics-{{$randomInt}}\",\n  \"description\": \"Electronic devices and accessories\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "if (json.data) { pm.collectionVariables.set('categoryId', json.data.id); pm.collectionVariables.set('categoryName', json.data.name); }"
+            ] }
+          }]
+        },
+        {
+          "name": "14. Get all categories - 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+            ] }
+          }]
+        },
+        {
+          "name": "15. Get a non-existing category - 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/categories/999999", "host": ["{{baseUrl}}"], "path": ["api", "categories", "999999"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+            ] }
+          }]
+        },
+        {
+          "name": "16. Create a category with a duplicate name - 409",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{categoryName}}\",\n  \"description\": \"Duplicate attempt\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 409', function () { pm.response.to.have.status(409); });"
+            ] }
+          }]
+        },
+        {
+          "name": "17. Update a category - 200",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{categoryName}}\",\n  \"description\": \"Updated description\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/categories/{{categoryId}}", "host": ["{{baseUrl}}"], "path": ["api", "categories", "{{categoryId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+            ] }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "18. Create a valid user - 201",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"Jane Doe\",\n  \"email\": \"jane{{$randomInt}}@example.com\",\n  \"password\": \"secret123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "if (json.data) { pm.collectionVariables.set('userId', json.data.id); pm.collectionVariables.set('userEmail', json.data.email); }"
+            ] }
+          }]
+        },
+        {
+          "name": "19. Get all users - 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+            ] }
+          }]
+        },
+        {
+          "name": "20. Create a user with a duplicate email - 409",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"Jane Duplicate\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"secret123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 409', function () { pm.response.to.have.status(409); });"
+            ] }
+          }]
+        },
+        {
+          "name": "21. Send incomplete JSON (missing password) - 400",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"No Password\",\n  \"email\": \"nopassword{{$randomInt}}@example.com\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+            ] }
+          }]
+        },
+        {
+          "name": "22. Activate/Deactivate a user - 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"is_active\": false\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userId}}", "status"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('is_active is false', function () { pm.expect(pm.response.json().data.is_active).to.be.false; });"
+            ] }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "General",
+      "item": [
+        {
+          "name": "23. Request an unknown API route - 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/unknown-route", "host": ["{{baseUrl}}"], "path": ["api", "unknown-route"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+            ] }
+          }]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "productId", "value": "" },
+    { "key": "productSku", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "categoryName", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "userEmail", "value": "" }
+  ]
+}
